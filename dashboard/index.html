@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Stratura Agent — Agente de Governança de Pendências. Gestão de execução via linguagem natural.">
+    <title>Stratura — Governança de Pendências</title>
+    <link rel="stylesheet" href="/static/index.css?v=13">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏛️</text></svg>">
+</head>
+<body>
+    <div class="app-container">
+
+        <!-- ═══ HEADER ═══ -->
+        <header class="app-header">
+            <div class="app-logo">
+                <div class="app-logo-icon">🏛️</div>
+                <div class="app-logo-text">
+                    <h1>STRATURA</h1>
+                    <span>Governança de Pendências</span>
+                </div>
+            </div>
+            <div class="header-actions">
+                <div class="header-status">
+                    <span class="status-dot"></span>
+                    <span>Agente ativo</span>
+                </div>
+                <button class="btn" onclick="verificarPrazos()" title="Verificar prazos vencidos">
+                    ⏰ Verificar Prazos
+                </button>
+            </div>
+        </header>
+
+        <!-- ═══ MAIN ═══ -->
+        <main class="app-main">
+
+            <!-- ─── Sidebar ─── -->
+            <aside class="sidebar" id="sidebar">
+                <!-- Filtro por Status -->
+                <div class="sidebar-section">
+                    <div class="sidebar-section-title">Status</div>
+                    <button class="filter-btn active" data-filter="status" data-value="all" onclick="setFilter(this)">
+                        <span>📋</span> Todas
+                        <span class="filter-count" id="count-all">0</span>
+                    </button>
+                    <button class="filter-btn" data-filter="status" data-value="nova_pendencia" onclick="setFilter(this)">
+                        <span class="filter-dot" style="background:var(--status-nova)"></span> Novas
+                        <span class="filter-count" id="count-nova">0</span>
+                    </button>
+                    <button class="filter-btn" data-filter="status" data-value="validada_atribuida" onclick="setFilter(this)">
+                        <span class="filter-dot" style="background:var(--status-validada)"></span> Validadas
+                        <span class="filter-count" id="count-validada">0</span>
+                    </button>
+                    <button class="filter-btn" data-filter="status" data-value="em_andamento" onclick="setFilter(this)">
+                        <span class="filter-dot" style="background:var(--status-andamento)"></span> Em andamento
+                        <span class="filter-count" id="count-andamento">0</span>
+                    </button>
+                    <button class="filter-btn" data-filter="status" data-value="aguardando_terceiro" onclick="setFilter(this)">
+                        <span class="filter-dot" style="background:var(--status-aguardando)"></span> Aguardando
+                        <span class="filter-count" id="count-aguardando">0</span>
+                    </button>
+                    <button class="filter-btn" data-filter="status" data-value="em_risco_atrasada" onclick="setFilter(this)">
+                        <span class="filter-dot" style="background:var(--status-risco)"></span> Em risco
+                        <span class="filter-count" id="count-risco">0</span>
+                    </button>
+                    <button class="filter-btn" data-filter="status" data-value="concluida" onclick="setFilter(this)">
+                        <span class="filter-dot" style="background:var(--status-concluida)"></span> Concluídas
+                        <span class="filter-count" id="count-concluida">0</span>
+                    </button>
+                </div>
+
+                <!-- Filtro por Responsável -->
+                <div class="sidebar-section">
+                    <div class="sidebar-section-title">Responsável</div>
+                    <div id="filtro-responsaveis"></div>
+                </div>
+
+                <!-- Filtro por Tema -->
+                <div class="sidebar-section">
+                    <div class="sidebar-section-title">Tema</div>
+                    <div id="filtro-temas"></div>
+                </div>
+            </aside>
+
+            <!-- ─── Content Area ─── -->
+            <div class="content-area">
+
+                <!-- Summary Strip -->
+                <section class="summary-strip" id="summary-strip">
+                    <div class="summary-card abertas">
+                        <span class="card-icon">📋</span>
+                        <span class="card-value" id="summary-abertas">0</span>
+                        <span class="card-label">Abertas</span>
+                    </div>
+                    <div class="summary-card criticas">
+                        <span class="card-icon">🔴</span>
+                        <span class="card-value" id="summary-criticas">0</span>
+                        <span class="card-label">Críticas</span>
+                    </div>
+                    <div class="summary-card atrasadas">
+                        <span class="card-icon">⚠️</span>
+                        <span class="card-value" id="summary-atrasadas">0</span>
+                        <span class="card-label">Atrasadas</span>
+                    </div>
+                    <div class="summary-card incompletas">
+                        <span class="card-icon">📝</span>
+                        <span class="card-value" id="summary-incompletas">0</span>
+                        <span class="card-label">Incompletas</span>
+                    </div>
+                    <div class="summary-card concluidas">
+                        <span class="card-icon">✅</span>
+                        <span class="card-value" id="summary-concluidas">0</span>
+                        <span class="card-label">Concluídas</span>
+                    </div>
+                </section>
+
+                <!-- Kanban Board -->
+                <section class="kanban-container">
+                    <div class="kanban-board" id="kanban-board">
+                        <!-- Columns are rendered by JS -->
+                    </div>
+                </section>
+
+                <!-- Chat Panel -->
+                <section class="chat-panel">
+                    <div class="chat-container">
+                        <div class="chat-header">
+                            <h3>💬 Agente de Governança</h3>
+                            <div style="display:flex; align-items:center; gap:8px;">
+                                <span class="text-xs text-muted">Cole mensagens em linguagem natural</span>
+                                <button class="btn" onclick="toggleEmailPanel()" id="btn-email" title="Processar emails do conselho">
+                                    📧 Emails
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Painel de processamento de emails -->
+                        <div id="email-panel" style="display:none; padding:12px 16px; border-bottom:1px solid var(--border); background:var(--bg-input);">
+                            <div style="font-size:0.8rem; font-weight:600; color:var(--text-secondary); margin-bottom:10px;">
+                                📧 Processar emails — conselho@stratura.com.br
+                            </div>
+                            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                                <div style="display:flex; flex-direction:column; gap:3px;">
+                                    <label style="font-size:0.7rem; color:var(--text-muted);">De</label>
+                                    <input type="date" id="email-data-inicio" class="modal-input" style="width:150px;">
+                                </div>
+                                <div style="display:flex; flex-direction:column; gap:3px;">
+                                    <label style="font-size:0.7rem; color:var(--text-muted);">Até</label>
+                                    <input type="date" id="email-data-fim" class="modal-input" style="width:150px;">
+                                </div>
+                                <button class="btn btn-primary" onclick="processarEmails()" id="btn-processar-emails" style="margin-top:16px;">
+                                    Processar ➤
+                                </button>
+                            </div>
+                        </div>
+                        <div class="chat-messages" id="chat-messages">
+                            <div class="chat-message agent">
+                                <div class="chat-avatar">🏛️</div>
+                                <div>
+                                    <div class="chat-bubble">Olá! Sou o agente de governança da Stratura.
+
+Cole aqui mensagens com atualizações e eu irei:
+✅ Extrair pendências automaticamente
+✅ Validar prazos e responsáveis
+✅ Rejeitar informações vagas
+✅ Cobrar dados faltantes
+
+Comandos rápidos:
+• RESUMO — resumo executivo
+• MINHAS — suas pendências
+• DETALHAR | PEN-001 — detalhes
+• UPDATE | ID: PEN-001 | status: em andamento | atualização: texto</div>
+                                    <div class="chat-timestamp">Agora</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="chat-input-area">
+                            <textarea
+                                id="chat-input"
+                                class="chat-input"
+                                placeholder="Cole uma mensagem ou digite um comando..."
+                                rows="1"
+                            ></textarea>
+                            <button
+                                id="chat-send-btn"
+                                class="chat-send-btn"
+                                onclick="enviarMensagem()"
+                            >
+                                Enviar ➤
+                            </button>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- ═══ MODAL: Detalhes da Pendência ═══ -->
+    <div class="modal-overlay" id="modal-overlay" onclick="fecharModal(event)">
+        <div class="modal" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <h2 id="modal-title">📋 Detalhes</h2>
+                <button class="modal-close" onclick="fecharModal()">✕</button>
+            </div>
+            <div class="modal-body" id="modal-body">
+                <!-- Rendered by JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Scrollbar horizontal espelho — fica fixo no rodapé da viewport -->
+    <div id="kanban-hscroll-mirror" style="
+        position: fixed;
+        bottom: 0;
+        left: 240px;
+        right: 0;
+        height: 12px;
+        overflow-x: auto;
+        overflow-y: hidden;
+        z-index: 200;
+        background: #f4f5f7;
+        border-top: 1px solid #e3e5e8;
+    ">
+        <div id="kanban-hscroll-inner" style="height: 1px;"></div>
+    </div>
+
+    <script src="/static/app.js"></script>
+    <script>
+        function toggleEmailPanel() {
+            const panel = document.getElementById('email-panel');
+            const btn   = document.getElementById('btn-email');
+            const aberto = panel.style.display !== 'none';
+            panel.style.display = aberto ? 'none' : 'block';
+            btn.style.background = aberto ? '' : 'var(--accent)';
+            btn.style.color      = aberto ? '' : '#fff';
+            btn.style.borderColor= aberto ? '' : 'var(--accent)';
+
+            // Preencher datas padrão: último mês até hoje
+            if (!aberto) {
+                const hoje = new Date();
+                const primeiroDia = new Date(hoje.getFullYear(), hoje.getMonth(), 1);
+                document.getElementById('email-data-fim').value   = hoje.toISOString().split('T')[0];
+                document.getElementById('email-data-inicio').value = primeiroDia.toISOString().split('T')[0];
+            }
+        }
+
+        async function processarEmails() {
+            const inicio = document.getElementById('email-data-inicio').value;
+            const fim    = document.getElementById('email-data-fim').value;
+            const btn    = document.getElementById('btn-processar-emails');
+
+            if (!inicio || !fim) {
+                alert('Selecione o período de datas.');
+                return;
+            }
+
+            // Converter yyyy-mm-dd → dd/mm/yyyy
+            const fmt = d => d.split('-').reverse().join('/');
+            const di = fmt(inicio);
+            const df = fmt(fim);
+
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner"></span> Processando...';
+
+            // Mostrar mensagem no chat
+            adicionarMensagemChat('user', `📧 Processar emails de ${di} até ${df}`);
+
+            try {
+                const resp = await fetch(`/api/processar-emails?data_inicio=${encodeURIComponent(di)}&data_fim=${encodeURIComponent(df)}`, {
+                    method: 'POST',
+                });
+                const data = await resp.json();
+
+                const msg = data.mensagem || 'Processamento concluído.';
+                const extra = data.cards_atualizados?.length
+                    ? `\n\n📋 Cards atualizados: ${data.cards_atualizados.join(', ')}`
+                    : '';
+                const emailsInfo = `\n📧 Emails analisados: ${data.emails_processados || 0}`;
+
+                adicionarMensagemChat('agent', msg + extra + emailsInfo);
+
+                // Atualizar o kanban
+                if (typeof carregarDados === 'function') carregarDados();
+
+            } catch (e) {
+                adicionarMensagemChat('agent', '❌ Erro ao processar emails. Verifique o servidor.');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = 'Processar ➤';
+                toggleEmailPanel();
+            }
+        }
+
+        function adicionarMensagemChat(tipo, texto) {
+            const container = document.getElementById('chat-messages');
+            if (!container) return;
+            const avatar = tipo === 'agent' ? '🏛️' : '👤';
+            const div = document.createElement('div');
+            div.className = `chat-message ${tipo}`;
+            div.innerHTML = `
+                <div class="chat-avatar">${avatar}</div>
+                <div>
+                    <div class="chat-bubble">${texto}</div>
+                    <div class="chat-timestamp">Agora</div>
+                </div>`;
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight;
+        }
+    </script>
+    <script>
+        (function () {
+            const mirror = document.getElementById('kanban-hscroll-mirror');
+            const inner  = document.getElementById('kanban-hscroll-inner');
+
+            function getKanban() {
+                return document.querySelector('.kanban-container');
+            }
+
+            function syncInnerWidth() {
+                const k = getKanban();
+                if (k) inner.style.width = k.scrollWidth + 'px';
+            }
+
+            function onMirrorScroll() {
+                const k = getKanban();
+                if (k) k.scrollLeft = mirror.scrollLeft;
+            }
+
+            function onKanbanScroll() {
+                mirror.scrollLeft = this.scrollLeft;
+            }
+
+            function showMirror() {
+                const k = getKanban();
+                if (!k) return;
+                // Só mostra a barra quando o kanban tem scroll horizontal real
+                mirror.style.display = k.scrollWidth > k.clientWidth ? 'block' : 'none';
+            }
+
+            function init() {
+                const k = getKanban();
+                if (!k) return;
+
+                syncInnerWidth();
+                showMirror();
+
+                mirror.addEventListener('scroll', onMirrorScroll);
+                k.addEventListener('scroll', onKanbanScroll);
+
+                // Atualiza largura quando o conteúdo muda
+                new ResizeObserver(() => { syncInnerWidth(); showMirror(); }).observe(k);
+                new ResizeObserver(() => { syncInnerWidth(); showMirror(); }).observe(k.querySelector('.kanban-board') || k);
+            }
+
+            // Aguarda o app.js carregar os cards antes de inicializar
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', () => setTimeout(init, 500));
+            } else {
+                setTimeout(init, 500);
+            }
+
+            // Re-sync a cada atualização do kanban (polling leve)
+            setInterval(() => { syncInnerWidth(); showMirror(); }, 2000);
+        })();
+    </script>
+</body>
+</html>
